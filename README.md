@@ -1,2 +1,89 @@
 # nacosctl
-CLI for r-nacos and Alibaba Nacos 3.x
+
+`nacosctl` 是面向 r-nacos 和 Alibaba Nacos 3.x 的运维 CLI。命令统一，连接档案决定所用的服务端接口。
+
+## 安装和初始化
+
+```sh
+go install github.com/YangAoLib/nacosctl@latest
+nacosctl --version
+```
+
+也可以克隆仓库后用 Go 1.23 或更新版本执行 `go build .`。
+
+在用户主目录创建 `~/.nacosctl/config.json`，或用 `--config` 指定其他文件。
+
+```json
+{
+  "default": "dev",
+  "profiles": {
+    "dev": {
+      "serverType": "rnacos",
+      "url": "http://127.0.0.1:8848",
+      "namespace": "public"
+    },
+    "prod": {
+      "serverType": "nacos3",
+      "url": "https://nacos.example.com",
+      "namespace": "production",
+      "username": "nacos-operator"
+    }
+  }
+}
+```
+
+将地址、账号和命名空间替换为目标环境的值。启用账号认证时，在本机档案中配置 `username` 和 `password`，并将文件访问权限限制为当前用户。两项都可省略以连接未启用认证的测试服务。URL 不含路径时默认使用 `/nacos`，以 `/` 结尾的根地址表示直接从根路径访问。`--profile` 可单次指定命名档案，`--namespace` 可覆盖档案的默认命名空间。
+
+## 常用操作
+
+```sh
+nacosctl namespace list
+nacosctl namespace create app-dev --name "App Dev"
+nacosctl namespace get app-dev
+nacosctl namespace update app-dev --name "App Development"
+nacosctl namespace delete app-dev
+
+nacosctl config list --profile prod --data-id app.yaml --page 1 --size 20
+nacosctl config get app.yaml --namespace app-dev > app.backup.yaml
+nacosctl config set app.yaml --namespace app-dev --file app.yaml --type yaml
+nacosctl config delete app.yaml --namespace app-dev
+
+nacosctl service list --namespace app-dev
+nacosctl service create app --namespace app-dev
+nacosctl service get app --namespace app-dev
+nacosctl service instances app --namespace app-dev
+nacosctl service delete app --namespace app-dev
+```
+
+配置和服务默认使用 `DEFAULT_GROUP`，可通过 `--group` 指定。`config get` 将配置原文写到标准输出，保留原有换行。`config set --file -` 从标准输入读取正文。写入成功输出 `ok`，失败以非零状态退出。服务操作覆盖服务定义和实例查询。
+
+### 查询输出
+
+切换连接档案后，命令参数、退出状态和查询输出结构保持一致。
+
+| 命令 | JSON 结构 |
+| --- | --- |
+| `namespace list` / `namespace get` | 数组 / 对象。字段为 `id`、`name`、`description` |
+| `config list` | 分页对象。每项包含 `namespace`、`group`、`dataId`、`md5` |
+| `service list` | 分页对象。每项包含 `namespace`、`group`、`name` |
+| `service get` | 服务对象，附带 `metadata` 和 `protectThreshold` |
+| `service instances` | 实例数组。每项包含 `ip`、`port`、`cluster`、`healthy`、`enabled`、`ephemeral`、`weight`、`metadata` |
+
+分页对象统一包含 `page`、`size`、`total`、`items`。列表为空时返回空数组。命名空间描述未由服务端返回时使用空字符串。
+
+## 设计与验证
+
+新建 CLI 保留了 `ncli` 的 Go、Cobra 和本地连接档案方案。原工具的业务调用绑定旧版路由和响应格式，且服务命令需要重新实现。独立项目可以统一三个业务命令组，并让两套接口的差异集中在两个后端中。r-nacos 使用其 v1 配置及命名接口和 v2 命名空间接口。Alibaba Nacos 使用 v3 接口。连接档案中的服务端类型决定接口选择。
+
+普通测试包含 CLI 路由、认证、请求参数、响应解析和错误处理。
+
+```sh
+go test ./... -cover
+go vet ./...
+```
+
+真实服务端测试使用单独的测试实例和连接配置。指定 `NACOSCTL_LIVE_CONFIG` 后，测试用两个名为 `rnacos`、`nacos3` 的档案各执行一次完整命令流程。`NACOSCTL_LIVE_PROFILES` 可指定要运行的档案名，多个名称用空格分隔。测试会在随机命名空间中验证配置发布与回读、服务创建与查询，并执行删除。
+
+```sh
+NACOSCTL_LIVE_CONFIG=/path/to/test-profiles.json go test -run TestLiveBackends -v
+```
