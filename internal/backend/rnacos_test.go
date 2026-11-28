@@ -1,4 +1,4 @@
-package main
+package backend
 
 import (
 	"fmt"
@@ -7,6 +7,8 @@ import (
 	"net/url"
 	"strings"
 	"testing"
+
+	"github.com/YangAoLib/nacosctl/internal/profile"
 )
 
 func TestRnacosLoginAndConfigOperations(t *testing.T) {
@@ -52,16 +54,16 @@ func TestRnacosLoginAndConfigOperations(t *testing.T) {
 	if err := backend.Login(); err != nil {
 		t.Fatal(err)
 	}
-	if got, err := backend.ConfigList(configListInput{configKey: configKey{Namespace: "dev", Group: "APP", DataID: "list"}, Page: 1, Size: 20}); err != nil || string(got) != `{"pageItems":[]}` {
+	if got, err := backend.ConfigList(ConfigListInput{ConfigKey: ConfigKey{Namespace: "dev", Group: "APP", DataID: "list"}, Page: 1, Size: 20}); err != nil || string(got) != `{"pageItems":[]}` {
 		t.Fatalf("配置列表结果错误: %s, %v", got, err)
 	}
-	if got, err := backend.ConfigGet(configKey{Namespace: "dev", Group: "APP", DataID: "app.yaml"}); err != nil || got != "old content" {
+	if got, err := backend.ConfigGet(ConfigKey{Namespace: "dev", Group: "APP", DataID: "app.yaml"}); err != nil || got != "old content" {
 		t.Fatalf("配置读取结果错误: %q, %v", got, err)
 	}
-	if err := backend.ConfigSet(configKey{Namespace: "dev", Group: "APP", DataID: "app.yaml"}, "new content", "yaml"); err != nil {
+	if err := backend.ConfigSet(ConfigKey{Namespace: "dev", Group: "APP", DataID: "app.yaml"}, "new content", "yaml"); err != nil {
 		t.Fatal(err)
 	}
-	if err := backend.ConfigDelete(configKey{Namespace: "dev", Group: "APP", DataID: "app.yaml"}); err != nil {
+	if err := backend.ConfigDelete(ConfigKey{Namespace: "dev", Group: "APP", DataID: "app.yaml"}); err != nil {
 		t.Fatal(err)
 	}
 	want := []string{"POST /nacos/v1/auth/users/login", "GET /nacos/v1/cs/configs", "GET /nacos/v1/cs/configs", "POST /nacos/v1/cs/configs", "DELETE /nacos/v1/cs/configs"}
@@ -121,32 +123,32 @@ func TestRnacosNamespaceAndNamingOperations(t *testing.T) {
 	if _, err := backend.NamespaceGet("dev"); err != nil {
 		t.Fatal(err)
 	}
-	if err := backend.NamespaceWrite("create", namespaceInput{ID: "dev", Name: "开发", Description: "测试"}); err != nil {
+	if err := backend.NamespaceWrite("create", NamespaceInput{ID: "dev", Name: "开发", Description: "测试"}); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := backend.ServiceList(serviceListInput{Namespace: "dev", Group: "APP", Page: 1, Size: 20}); err != nil {
+	if _, err := backend.ServiceList(ServiceListInput{Namespace: "dev", Group: "APP", Page: 1, Size: 20}); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := backend.ServiceGet(serviceKey{Namespace: "dev", Group: "APP", Name: "demo"}); err != nil {
+	if _, err := backend.ServiceGet(ServiceKey{Namespace: "dev", Group: "APP", Name: "demo"}); err != nil {
 		t.Fatal(err)
 	}
-	if err := backend.ServiceWrite("create", serviceKey{Namespace: "dev", Group: "APP", Name: "demo"}); err != nil {
+	if err := backend.ServiceWrite("create", ServiceKey{Namespace: "dev", Group: "APP", Name: "demo"}); err != nil {
 		t.Fatal(err)
 	}
-	if err := backend.ServiceWrite("delete", serviceKey{Namespace: "dev", Group: "APP", Name: "demo"}); err != nil {
+	if err := backend.ServiceWrite("delete", ServiceKey{Namespace: "dev", Group: "APP", Name: "demo"}); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := backend.InstanceList(serviceKey{Namespace: "dev", Group: "APP", Name: "demo"}); err != nil {
+	if _, err := backend.InstanceList(ServiceKey{Namespace: "dev", Group: "APP", Name: "demo"}); err != nil {
 		t.Fatal(err)
 	}
 }
 
 func TestRnacosUnsupportedOperations(t *testing.T) {
 	backend := testRnacosBackend("http://127.0.0.1:1", "", "")
-	if err := backend.NamespaceWrite("unknown", namespaceInput{}); err == nil {
+	if err := backend.NamespaceWrite("unknown", NamespaceInput{}); err == nil {
 		t.Fatal("未知命名空间操作应报错")
 	}
-	if err := backend.ServiceWrite("unknown", serviceKey{}); err == nil {
+	if err := backend.ServiceWrite("unknown", ServiceKey{}); err == nil {
 		t.Fatal("未知服务操作应报错")
 	}
 	if err := requireTrue([]byte("false")); err == nil {
@@ -157,7 +159,7 @@ func TestRnacosUnsupportedOperations(t *testing.T) {
 func testRnacosBackend(rawURL, username, password string) rnacosBackend {
 	base, _ := url.Parse(rawURL + "/nacos")
 	return rnacosBackend{api: apiClient{
-		profile: profile{URL: rawURL + "/nacos", ServerType: "rnacos", Username: username, Password: password},
+		profile: profile.Profile{URL: rawURL + "/nacos", ServerType: "rnacos", Username: username, Password: password},
 		base:    base, client: http.DefaultClient, token: new(string),
 	}}
 }

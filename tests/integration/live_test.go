@@ -1,4 +1,4 @@
-package main
+package integration_test
 
 import (
 	"bytes"
@@ -8,6 +8,8 @@ import (
 	"strings"
 	"testing"
 	"time"
+
+	"github.com/YangAoLib/nacosctl/internal/cli"
 )
 
 // 每个档案连接独立测试服务。测试创建并清理自己的命名空间。
@@ -30,7 +32,7 @@ func verifyLiveProfile(t *testing.T, path, name string) {
 	namespace := fmt.Sprintf("nacosctl-test-%x", time.Now().UnixNano())
 	run := func(input string, args ...string) (string, error) {
 		var out bytes.Buffer
-		cli := newCLI()
+		cli := cli.New("test")
 		cli.SetArgs(append([]string{"--config", path, "--profile", name, "--namespace", namespace}, args...))
 		cli.SetOut(&out)
 		cli.SetIn(strings.NewReader(input))

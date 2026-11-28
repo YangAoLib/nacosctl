@@ -1,4 +1,4 @@
-package main
+package backend
 
 import (
 	"encoding/json"
@@ -53,7 +53,7 @@ func (b rnacosBackend) NamespaceGet(id string) (json.RawMessage, error) {
 	return b.requestNamespace(http.MethodGet, "/v2/console/namespace", query, nil)
 }
 
-func (b rnacosBackend) NamespaceWrite(op string, value namespaceInput) error {
+func (b rnacosBackend) NamespaceWrite(op string, value NamespaceInput) error {
 	query := url.Values{}
 	form := url.Values{}
 	var method, path string
@@ -81,21 +81,21 @@ func (b rnacosBackend) NamespaceWrite(op string, value namespaceInput) error {
 	return requireTrueFromResult(body)
 }
 
-func (b rnacosBackend) ConfigList(q configListInput) (json.RawMessage, error) {
+func (b rnacosBackend) ConfigList(q ConfigListInput) (json.RawMessage, error) {
 	query := b.withToken(url.Values{})
-	setConfigKey(query, q.configKey)
+	setConfigKey(query, q.ConfigKey)
 	query.Set("search", "accurate")
 	query.Set("pageNo", strconv.Itoa(q.Page))
 	query.Set("pageSize", strconv.Itoa(q.Size))
 	return b.api.request(http.MethodGet, "/v1/cs/configs", query, nil)
 }
 
-func (b rnacosBackend) ConfigGet(key configKey) (string, error) {
+func (b rnacosBackend) ConfigGet(key ConfigKey) (string, error) {
 	body, err := b.api.request(http.MethodGet, "/v1/cs/configs", b.withToken(configValues(key)), nil)
 	return string(body), err
 }
 
-func (b rnacosBackend) ConfigSet(key configKey, content, kind string) error {
+func (b rnacosBackend) ConfigSet(key ConfigKey, content, kind string) error {
 	form := configValues(key)
 	form.Set("content", content)
 	if kind != "" {
@@ -108,7 +108,7 @@ func (b rnacosBackend) ConfigSet(key configKey, content, kind string) error {
 	return requireTrue(body)
 }
 
-func (b rnacosBackend) ConfigDelete(key configKey) error {
+func (b rnacosBackend) ConfigDelete(key ConfigKey) error {
 	body, err := b.api.request(http.MethodDelete, "/v1/cs/configs", b.withToken(configValues(key)), nil)
 	if err != nil {
 		return err
@@ -116,17 +116,17 @@ func (b rnacosBackend) ConfigDelete(key configKey) error {
 	return requireTrue(body)
 }
 
-func (b rnacosBackend) ServiceList(q serviceListInput) (json.RawMessage, error) {
+func (b rnacosBackend) ServiceList(q ServiceListInput) (json.RawMessage, error) {
 	query := b.withToken(url.Values{"namespaceId": {q.Namespace}, "groupName": {q.Group}, "pageNo": {strconv.Itoa(q.Page)}, "pageSize": {strconv.Itoa(q.Size)}})
 	return b.api.request(http.MethodGet, "/v1/ns/service/list", query, nil)
 }
 
-func (b rnacosBackend) ServiceGet(key serviceKey) (json.RawMessage, error) {
+func (b rnacosBackend) ServiceGet(key ServiceKey) (json.RawMessage, error) {
 	query := b.withToken(url.Values{"namespaceId": {key.Namespace}, "serviceName": {groupedServiceName(key)}})
 	return b.api.request(http.MethodGet, "/v1/ns/service", query, nil)
 }
 
-func (b rnacosBackend) ServiceWrite(op string, key serviceKey) error {
+func (b rnacosBackend) ServiceWrite(op string, key ServiceKey) error {
 	query := b.withToken(url.Values{})
 	form := url.Values{}
 	method := ""
@@ -154,16 +154,16 @@ func (b rnacosBackend) ServiceWrite(op string, key serviceKey) error {
 	return nil
 }
 
-func (b rnacosBackend) InstanceList(key serviceKey) (json.RawMessage, error) {
+func (b rnacosBackend) InstanceList(key ServiceKey) (json.RawMessage, error) {
 	query := b.withToken(url.Values{"namespaceId": {key.Namespace}, "groupName": {key.Group}, "serviceName": {groupedServiceName(key)}})
 	return b.api.request(http.MethodGet, "/v1/ns/instance/list", query, nil)
 }
 
-func configValues(key configKey) url.Values {
+func configValues(key ConfigKey) url.Values {
 	return url.Values{"dataId": {key.DataID}, "group": {key.Group}, "tenant": {key.Namespace}}
 }
 
-func setConfigKey(values url.Values, key configKey) {
+func setConfigKey(values url.Values, key ConfigKey) {
 	values.Set("dataId", key.DataID)
 	values.Set("group", key.Group)
 	values.Set("tenant", key.Namespace)
@@ -206,4 +206,4 @@ func requireTrueFromResult(data []byte) error {
 	return requireTrue(result.Data)
 }
 
-func groupedServiceName(key serviceKey) string { return key.Group + "@@" + key.Name }
+func groupedServiceName(key ServiceKey) string { return key.Group + "@@" + key.Name }

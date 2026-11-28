@@ -1,4 +1,4 @@
-package main
+package backend
 
 import (
 	"encoding/json"
@@ -60,7 +60,7 @@ func (b nacos3Backend) NamespaceGet(id string) (json.RawMessage, error) {
 	return b.request(http.MethodGet, nacos3NamespacePath, url.Values{"namespaceId": {id}}, nil)
 }
 
-func (b nacos3Backend) NamespaceWrite(op string, value namespaceInput) error {
+func (b nacos3Backend) NamespaceWrite(op string, value NamespaceInput) error {
 	params := url.Values{"namespaceId": {value.ID}}
 	var method string
 	switch op {
@@ -79,15 +79,15 @@ func (b nacos3Backend) NamespaceWrite(op string, value namespaceInput) error {
 	}
 }
 
-func (b nacos3Backend) ConfigList(q configListInput) (json.RawMessage, error) {
-	params := nacos3ConfigParams(q.configKey)
+func (b nacos3Backend) ConfigList(q ConfigListInput) (json.RawMessage, error) {
+	params := nacos3ConfigParams(q.ConfigKey)
 	params.Set("search", "accurate")
 	params.Set("pageNo", strconv.Itoa(q.Page))
 	params.Set("pageSize", strconv.Itoa(q.Size))
 	return b.request(http.MethodGet, nacos3ConfigPath+"/list", params, nil)
 }
 
-func (b nacos3Backend) ConfigGet(key configKey) (string, error) {
+func (b nacos3Backend) ConfigGet(key ConfigKey) (string, error) {
 	data, err := b.request(http.MethodGet, nacos3ConfigPath, nacos3ConfigParams(key), nil)
 	if err != nil {
 		return "", err
@@ -104,7 +104,7 @@ func (b nacos3Backend) ConfigGet(key configKey) (string, error) {
 	return *result.Content, nil
 }
 
-func (b nacos3Backend) ConfigSet(key configKey, content, kind string) error {
+func (b nacos3Backend) ConfigSet(key ConfigKey, content, kind string) error {
 	form := nacos3ConfigParams(key)
 	form.Set("content", content)
 	if kind != "" {
@@ -113,11 +113,11 @@ func (b nacos3Backend) ConfigSet(key configKey, content, kind string) error {
 	return b.writeBool(http.MethodPost, nacos3ConfigPath, nil, form)
 }
 
-func (b nacos3Backend) ConfigDelete(key configKey) error {
+func (b nacos3Backend) ConfigDelete(key ConfigKey) error {
 	return b.writeBool(http.MethodDelete, nacos3ConfigPath, nacos3ConfigParams(key), nil)
 }
 
-func (b nacos3Backend) ServiceList(q serviceListInput) (json.RawMessage, error) {
+func (b nacos3Backend) ServiceList(q ServiceListInput) (json.RawMessage, error) {
 	params := url.Values{
 		"namespaceId":    {q.Namespace},
 		"groupNameParam": {q.Group},
@@ -127,11 +127,11 @@ func (b nacos3Backend) ServiceList(q serviceListInput) (json.RawMessage, error) 
 	return b.request(http.MethodGet, nacos3ServicePath+"/list", params, nil)
 }
 
-func (b nacos3Backend) ServiceGet(key serviceKey) (json.RawMessage, error) {
+func (b nacos3Backend) ServiceGet(key ServiceKey) (json.RawMessage, error) {
 	return b.request(http.MethodGet, nacos3ServicePath, nacos3ServiceParams(key), nil)
 }
 
-func (b nacos3Backend) ServiceWrite(op string, key serviceKey) error {
+func (b nacos3Backend) ServiceWrite(op string, key ServiceKey) error {
 	params := nacos3ServiceParams(key)
 	var data json.RawMessage
 	var err error
@@ -153,7 +153,7 @@ func (b nacos3Backend) ServiceWrite(op string, key serviceKey) error {
 	return nil
 }
 
-func (b nacos3Backend) InstanceList(key serviceKey) (json.RawMessage, error) {
+func (b nacos3Backend) InstanceList(key ServiceKey) (json.RawMessage, error) {
 	detail, err := b.ServiceGet(key)
 	service, err := responseValue[struct {
 		Clusters map[string]json.RawMessage `json:"clusterMap"`
@@ -210,7 +210,7 @@ func (b nacos3Backend) writeBool(method, path string, query, form url.Values) er
 	return requireTrue(data)
 }
 
-func nacos3ConfigParams(key configKey) url.Values {
+func nacos3ConfigParams(key ConfigKey) url.Values {
 	return url.Values{
 		"namespaceId": {key.Namespace},
 		"groupName":   {key.Group},
@@ -218,7 +218,7 @@ func nacos3ConfigParams(key configKey) url.Values {
 	}
 }
 
-func nacos3ServiceParams(key serviceKey) url.Values {
+func nacos3ServiceParams(key ServiceKey) url.Values {
 	return url.Values{
 		"namespaceId": {key.Namespace},
 		"groupName":   {key.Group},

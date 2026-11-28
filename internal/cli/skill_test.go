@@ -1,4 +1,4 @@
-package main
+package cli
 
 import (
 	"bytes"
@@ -6,6 +6,8 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+
+	"github.com/YangAoLib/nacosctl/skills"
 )
 
 func TestSkillInstallGlobal(t *testing.T) {
@@ -15,7 +17,7 @@ func TestSkillInstallGlobal(t *testing.T) {
 	path := filepath.Join(home, ".agents", "skills", "nacosctl", "SKILL.md")
 	for range 2 {
 		var output bytes.Buffer
-		cli := newCLI()
+		cli := New("test")
 		cli.SetOut(&output)
 		cli.SetArgs([]string{"--config", filepath.Join(home, "missing.json"), "skill", "install", "--global"})
 		if err := cli.Execute(); err != nil || strings.TrimSpace(output.String()) != path {
@@ -23,7 +25,7 @@ func TestSkillInstallGlobal(t *testing.T) {
 		}
 	}
 	data, err := os.ReadFile(path)
-	if err != nil || !bytes.Equal(data, skillContent) || !bytes.Contains(data, []byte("name: nacosctl")) {
+	if err != nil || !bytes.Equal(data, skills.Nacosctl) || !bytes.Contains(data, []byte("name: nacosctl")) {
 		t.Fatalf("安装后未得到预期的 Skill，错误 %v", err)
 	}
 }

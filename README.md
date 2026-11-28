@@ -88,6 +88,22 @@ nacosctl service delete app --namespace app-dev
 
 分页对象统一包含 `page`、`size`、`total`、`items`。列表为空时返回空数组。命名空间描述未由服务端返回时使用空字符串。
 
+## 项目目录
+
+```text
+nacosctl/
+├── main.go               # CLI 入口，供 go install 和 go build 使用
+├── internal/
+│   ├── cli/              # Cobra 命令、输出和 Skill 安装
+│   ├── backend/          # HTTP 客户端、双后端适配与统一输出模型
+│   └── profile/          # 本地连接档案
+├── skills/               # Agent Skill 源文件及 Go 嵌入入口
+├── tests/integration/    # 真实服务端集成测试
+└── .github/workflows/    # CI
+```
+
+单元测试放在所测代码旁。
+
 ## 设计与验证
 
 新建 CLI 保留了 `ncli` 的 Go、Cobra 和本地连接档案方案。原工具的业务调用绑定旧版路由和响应格式，且服务命令需要重新实现。独立项目可以统一三个业务命令组，并让两套接口的差异集中在两个后端中。r-nacos 使用其 v1 配置及命名接口和 v2 命名空间接口。Alibaba Nacos 使用 v3 接口。连接档案中的服务端类型决定接口选择。
@@ -102,5 +118,5 @@ go vet ./...
 真实服务端测试使用单独的测试实例和连接配置。指定 `NACOSCTL_LIVE_CONFIG` 后，测试用两个名为 `rnacos`、`nacos3` 的档案各执行一次完整命令流程。`NACOSCTL_LIVE_PROFILES` 可指定要运行的档案名，多个名称用空格分隔。测试会在随机命名空间中验证配置发布与回读、服务创建与查询，并执行删除。
 
 ```sh
-NACOSCTL_LIVE_CONFIG=/path/to/test-profiles.json go test -run TestLiveBackends -v
+NACOSCTL_LIVE_CONFIG=/path/to/test-profiles.json go test ./tests/integration -run TestLiveBackends -v
 ```

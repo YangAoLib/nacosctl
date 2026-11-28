@@ -1,4 +1,4 @@
-package main
+package profile
 
 import (
 	"encoding/json"
@@ -7,7 +7,7 @@ import (
 	"path/filepath"
 )
 
-type profile struct {
+type Profile struct {
 	ServerType string `json:"serverType"`
 	URL        string `json:"url"`
 	Namespace  string `json:"namespace"`
@@ -17,34 +17,34 @@ type profile struct {
 
 type profileFile struct {
 	Default  string             `json:"default"`
-	Profiles map[string]profile `json:"profiles"`
+	Profiles map[string]Profile `json:"profiles"`
 }
 
-func loadProfile(path, name string) (profile, error) {
+func Load(path, name string) (Profile, error) {
 	if path == "" {
 		home, err := os.UserHomeDir()
 		if err != nil {
-			return profile{}, err
+			return Profile{}, err
 		}
 		path = filepath.Join(home, ".nacosctl", "config.json")
 	}
 	data, err := os.ReadFile(path)
 	if err != nil {
-		return profile{}, fmt.Errorf("读取连接配置: %w", err)
+		return Profile{}, fmt.Errorf("读取连接配置: %w", err)
 	}
 	var config profileFile
 	if err := json.Unmarshal(data, &config); err != nil {
-		return profile{}, fmt.Errorf("连接配置 %q 不是有效的 JSON 档案", path)
+		return Profile{}, fmt.Errorf("连接配置 %q 不是有效的 JSON 档案", path)
 	}
 	if name == "" {
 		name = config.Default
 	}
 	if name == "" {
-		return profile{}, fmt.Errorf("请设置默认档案或通过 --profile 选择档案")
+		return Profile{}, fmt.Errorf("请设置默认档案或通过 --profile 选择档案")
 	}
 	p, ok := config.Profiles[name]
 	if !ok {
-		return profile{}, fmt.Errorf("连接档案 %q 不存在", name)
+		return Profile{}, fmt.Errorf("连接档案 %q 不存在", name)
 	}
 	if p.Namespace == "" {
 		p.Namespace = "public"
