@@ -9,6 +9,7 @@ import (
 
 func namespaceCommands(opts *cliOptions) *cobra.Command {
 	group := &cobra.Command{Use: "namespace", Short: "管理命名空间"}
+	group.PersistentFlags().StringVarP(&opts.group, "group", "g", "", "配置或服务组，覆盖连接档案中的 group")
 	group.AddCommand(opts.command("list", "列出命名空间", 0, func(cmd *cobra.Command, client backend.Client, _ profile.Profile, _ []string) error {
 		data, err := backend.NamespaceListOutput(client.NamespaceList())
 		return printJSON(cmd, data, err)

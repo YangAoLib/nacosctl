@@ -13,7 +13,7 @@ func configCommands(opts *cliOptions) *cobra.Command {
 	var filter, file, kind string
 	var page, size int
 	group := &cobra.Command{Use: "config", Short: "管理配置"}
-	group.PersistentFlags().StringP("group", "g", "", "配置组，默认使用档案中的 group 或 DEFAULT_GROUP")
+	group.PersistentFlags().StringVarP(&opts.group, "group", "g", "", "配置或服务组，覆盖连接档案中的 group")
 	list := opts.command("list", "列出配置", 0, func(cmd *cobra.Command, client backend.Client, p profile.Profile, _ []string) error {
 		query := backend.ConfigListInput{ConfigKey: backend.ConfigKey{Namespace: p.Namespace, Group: p.Group, DataID: filter}, Page: page, Size: size}
 		data, err := client.ConfigList(query)
