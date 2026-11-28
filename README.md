@@ -34,7 +34,13 @@ nacosctl --version
 }
 ```
 
-档案至少填写 `serverType` 和 `url`。执行远程命令前必须补齐 `namespace`、`group`、`username`、`password`。`--namespace` 和 `--group` 覆盖档案值，凭据留空时从 `NACOSCTL_USERNAME` 和 `NACOSCTL_PASSWORD` 补齐。含密码的档案应限制为当前用户可读。URL 不含路径时默认使用 `/nacos`，以 `/` 结尾的根地址表示直接从根路径访问。`--profile` 可单次指定命名档案，`--namespace` 可覆盖档案的默认命名空间。
+档案至少填写 `serverType` 和 `url`。执行远程命令前必须补齐 `namespace`、`group`、`username`、`password`。`--namespace`、`--group`、`--username` 和 `--password` 可临时指定这四项，并优先于档案值。未传对应参数且档案凭据为空时，再从 `NACOSCTL_USERNAME` 和 `NACOSCTL_PASSWORD` 补齐。含密码的档案应限制为当前用户可读。URL 不含路径时默认使用 `/nacos`，以 `/` 结尾的根地址表示直接从根路径访问。`--profile` 可单次指定命名档案，`--namespace` 可覆盖档案的默认命名空间。
+
+连接信息可以只写在本次命令中。例如，一个只填写了地址与服务端类型的 `dev` 档案可以这样使用：
+
+```sh
+nacosctl --profile dev --namespace public config list --group APP_GROUP --username nacos-operator --password '<密码>'
+```
 
 ## 安装 Agent Skill
 

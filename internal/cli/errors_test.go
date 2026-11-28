@@ -35,7 +35,7 @@ func TestCLIReportsErrorsWithoutSuccessOutput(t *testing.T) {
 		{[]string{"--profile", "invalid", "namespace", "list"}, "服务端类型"},
 		{[]string{"--profile", "auth", "namespace", "list"}, "HTTP 403"},
 		{[]string{"namespace", "list"}, "HTTP 404"},
-		{[]string{"--profile", "sparse", "namespace", "list"}, "password（档案或 NACOSCTL_PASSWORD）"},
+		{[]string{"--profile", "sparse", "namespace", "list"}, "password（--password、档案或 NACOSCTL_PASSWORD）"},
 		{[]string{"namespace", "create", "ns"}, "name"},
 		{[]string{"config", "set", "x", "--file", path + ".missing"}, ".missing"},
 	} {

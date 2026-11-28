@@ -12,7 +12,7 @@ description: 使用 nacosctl 管理 r-nacos 和 Alibaba Nacos 3.x 的命名空�
 3. 需要本节的配置校验规则时，已发布的 `v0.1.0` 需要更新。若最新发行版仍是 `v0.1.0`，使用 Go 1.23 或更新版本执行 `go install github.com/YangAoLib/nacosctl@main`。已有包含该功能的发布标签但缺少匹配二进制包时，可以用 `go install github.com/YangAoLib/nacosctl@latest`。将 Go 的可执行文件安装目录加入 `PATH`。
 4. 安装后运行 `nacosctl --version` 确认命令可用。
 
-连接档案默认位于 `~/.nacosctl/config.json`。`default` 指向 `profiles` 中的一个名称。`serverType` 可为 `rnacos` 或 `nacos3`。档案只需预先填写 `serverType` 和 `url`。执行远程命令前必须补齐 `namespace`、`group`、`username`、`password`。`--namespace` 和 `--group` 可覆盖档案。用户名和密码留空时，CLI 分别读取进程环境变量 `NACOSCTL_USERNAME` 和 `NACOSCTL_PASSWORD`。缺少任一字段时，CLI 会先报错。目标值为 `public` 或 `DEFAULT_GROUP` 时也应显式填写。URL 无路径时使用 `/nacos`，根路径部署使用以 `/` 结尾的 URL。将含凭据的档案保存在仅当前用户可访问的位置。避免将凭据写入对话、命令或版本库。
+连接档案默认位于 `~/.nacosctl/config.json`。`default` 指向 `profiles` 中的一个名称。`serverType` 可为 `rnacos` 或 `nacos3`。档案只需预先填写 `serverType` 和 `url`。执行远程命令前必须补齐 `namespace`、`group`、`username`、`password`。可在同一条命令中用 `--namespace`、`--group`、`--username` 和 `--password` 临时指定这四项。命令行参数优先于档案值。若未传对应参数且档案中的凭据为空，CLI 分别读取 `NACOSCTL_USERNAME` 和 `NACOSCTL_PASSWORD`。缺少任一字段时，CLI 会先报错。目标值为 `public` 或 `DEFAULT_GROUP` 时也应显式填写。URL 无路径时使用 `/nacos`，根路径部署使用以 `/` 结尾的 URL。将含凭据的档案保存在仅当前用户可访问的位置。避免将凭据写入对话、命令或版本库。
 
 每次先核对目标环境和命名空间。显式使用 `--profile` 防止误用默认档案。`--config` 可指定档案文件，`--namespace` 可覆盖档案中的当前命名空间。用只读命令 `nacosctl --profile dev namespace list` 验证连接和权限。
 

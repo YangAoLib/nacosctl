@@ -14,17 +14,22 @@ func TestCLIGroupPrecedence(t *testing.T) {
 	t.Setenv("NACOSCTL_PASSWORD", "env-password")
 	for _, tc := range []struct {
 		name, profileGroup, flagGroup, want string
+		useCredentialFlags                  bool
 	}{
-		{"档案默认组", `,"group":"APP_GROUP"`, "", "APP_GROUP"},
-		{"命令行覆盖", `,"group":"APP_GROUP"`, "OTHER_GROUP", "OTHER_GROUP"},
-		{"从参数补齐", "", "APP_GROUP", "APP_GROUP"},
+		{"档案默认组", `,"group":"APP_GROUP"`, "", "APP_GROUP", false},
+		{"命令行覆盖", `,"group":"APP_GROUP"`, "OTHER_GROUP", "OTHER_GROUP", false},
+		{"从命令补齐所有字段", "", "APP_GROUP", "APP_GROUP", true},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 				switch r.URL.Path {
 				case "/nacos/v1/auth/users/login":
-					if r.FormValue("username") != "env-user" || r.FormValue("password") != "env-password" {
-						t.Error("未使用环境变量中的连接凭据")
+					username, password := "env-user", "env-password"
+					if tc.useCredentialFlags {
+						username, password = "flag-user", "flag-password"
+					}
+					if r.FormValue("username") != username || r.FormValue("password") != password {
+						t.Error("登录请求未使用预期的凭据")
 					}
 					fmt.Fprint(w, `{"accessToken":"token"}`)
 				case "/nacos/v1/cs/configs":
@@ -48,6 +53,9 @@ func TestCLIGroupPrecedence(t *testing.T) {
 				args := []string{"--config", path, "--namespace", "public", command, "list"}
 				if tc.flagGroup != "" {
 					args = append(args, "--group", tc.flagGroup)
+				}
+				if tc.useCredentialFlags {
+					args = append(args, "--username", "flag-user", "--password", "flag-password")
 				}
 				cli := New("test")
 				cli.SetOut(io.Discard)
