@@ -1,4 +1,4 @@
-package main
+package cli
 
 import (
 	"bytes"
@@ -32,7 +32,7 @@ func TestCLIReportsErrorsWithoutSuccessOutput(t *testing.T) {
 		{[]string{"namespace", "create", "ns"}, "name"},
 		{[]string{"config", "set", "x", "--file", path + ".missing"}, ".missing"},
 	} {
-		cli := newCLI()
+		cli := New("test")
 		var out bytes.Buffer
 		cli.SetOut(&out)
 		cli.SetArgs(append([]string{"--config", path}, tt.args...))

@@ -1,18 +1,16 @@
-package main
+package cli
 
 import (
 	"bytes"
-	_ "embed"
 	"errors"
 	"fmt"
 	"os"
 	"path/filepath"
 
+	"github.com/YangAoLib/nacosctl/skills"
+
 	"github.com/spf13/cobra"
 )
-
-//go:embed skills/nacosctl/SKILL.md
-var skillContent []byte
 
 func skillCommands() *cobra.Command {
 	var global bool
@@ -53,7 +51,7 @@ func installSkill(path string) error {
 		if err != nil {
 			return err
 		}
-		if !bytes.Equal(current, skillContent) {
+		if !bytes.Equal(current, skills.Nacosctl) {
 			return fmt.Errorf("%s 已存在且内容不同", path)
 		}
 		return nil
@@ -61,7 +59,7 @@ func installSkill(path string) error {
 	if err != nil {
 		return err
 	}
-	_, writeErr := file.Write(skillContent)
+	_, writeErr := file.Write(skills.Nacosctl)
 	if err := errors.Join(writeErr, file.Close()); err != nil {
 		return errors.Join(err, os.Remove(path))
 	}

@@ -1,4 +1,4 @@
-package main
+package backend
 
 import (
 	"encoding/json"
@@ -28,7 +28,7 @@ func (n namespaceWire) view() namespaceView {
 	return namespaceView{publicNamespace(n.ID), n.Name, n.Description}
 }
 
-func namespaceListOutput(data json.RawMessage, err error) ([]namespaceView, error) {
+func NamespaceListOutput(data json.RawMessage, err error) ([]namespaceView, error) {
 	items, err := responseValue[[]namespaceWire](data, err)
 	out := make([]namespaceView, 0, len(items))
 	for _, item := range items {
@@ -37,7 +37,7 @@ func namespaceListOutput(data json.RawMessage, err error) ([]namespaceView, erro
 	return out, err
 }
 
-func namespaceOutput(data json.RawMessage, err error) (namespaceView, error) {
+func NamespaceOutput(data json.RawMessage, err error) (namespaceView, error) {
 	item, err := responseValue[namespaceWire](data, err)
 	return item.view(), err
 }
@@ -49,7 +49,7 @@ type configView struct {
 	MD5       string `json:"md5"`
 }
 
-func configListOutput(query configListInput, data json.RawMessage, err error) (resourcePage[configView], error) {
+func ConfigListOutput(query ConfigListInput, data json.RawMessage, err error) (resourcePage[configView], error) {
 	wire, err := responseValue[struct {
 		Total int `json:"totalCount"`
 		Items []struct {
@@ -82,7 +82,7 @@ type serviceDetailView struct {
 	ProtectThreshold float64           `json:"protectThreshold"`
 }
 
-func serviceListOutput(query serviceListInput, data json.RawMessage, err error) (resourcePage[serviceView], error) {
+func ServiceListOutput(query ServiceListInput, data json.RawMessage, err error) (resourcePage[serviceView], error) {
 	wire, err := responseValue[struct {
 		Total int      `json:"totalCount"`
 		Count int      `json:"count"`
@@ -103,7 +103,7 @@ func serviceListOutput(query serviceListInput, data json.RawMessage, err error) 
 	return out, err
 }
 
-func serviceOutput(key serviceKey, data json.RawMessage, err error) (serviceDetailView, error) {
+func ServiceOutput(key ServiceKey, data json.RawMessage, err error) (serviceDetailView, error) {
 	wire, err := responseValue[struct {
 		Metadata         map[string]string `json:"metadata"`
 		ProtectThreshold float64           `json:"protectThreshold"`
@@ -125,7 +125,7 @@ type instanceView struct {
 	Metadata  map[string]string `json:"metadata"`
 }
 
-func instanceListOutput(data json.RawMessage, err error) ([]instanceView, error) {
+func InstanceListOutput(data json.RawMessage, err error) ([]instanceView, error) {
 	type instanceWire struct {
 		instanceView
 		ClusterName string `json:"clusterName"`

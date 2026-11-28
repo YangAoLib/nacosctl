@@ -1,4 +1,4 @@
-package main
+package backend
 
 import (
 	"encoding/json"
@@ -9,16 +9,18 @@ import (
 	"reflect"
 	"strings"
 	"testing"
+
+	"github.com/YangAoLib/nacosctl/internal/profile"
 )
 
 func TestNacos3BackendRequests(t *testing.T) {
-	cfg := configKey{Namespace: "dev", Group: "TEAM", DataID: "fixture.yaml"}
-	svc := serviceKey{Namespace: "dev", Group: "TEAM", Name: "gateway"}
+	cfg := ConfigKey{Namespace: "dev", Group: "TEAM", DataID: "fixture.yaml"}
+	svc := ServiceKey{Namespace: "dev", Group: "TEAM", Name: "gateway"}
 	cfgParams := url.Values{"namespaceId": {"dev"}, "groupName": {"TEAM"}, "dataId": {"fixture.yaml"}}
 	svcParams := url.Values{"namespaceId": {"dev"}, "groupName": {"TEAM"}, "serviceName": {"gateway"}}
 	nsParams := url.Values{"namespaceId": {"dev"}}
 	nsForm := url.Values{"namespaceId": {"dev"}, "namespaceName": {"测试环境"}, "namespaceDesc": {"测试 & 联调"}}
-	ns := namespaceInput{ID: "dev", Name: "测试环境", Description: "测试 & 联调"}
+	ns := NamespaceInput{ID: "dev", Name: "测试环境", Description: "测试 & 联调"}
 	const yaml = "\nfeature: true\n"
 	assertJSON := func(got json.RawMessage, err error) error {
 		if err != nil {
@@ -33,23 +35,23 @@ func TestNacos3BackendRequests(t *testing.T) {
 	for _, tc := range []struct {
 		name, method, path, body string
 		query, form              url.Values
-		call                     func(backend) error
+		call                     func(Client) error
 	}{
 		{"命名空间列表", "GET", "/v3/admin/core/namespace/list", `[{"namespace":"dev"}]`, nil, nil,
-			func(b backend) error { return assertJSON(b.NamespaceList()) }},
+			func(b Client) error { return assertJSON(b.NamespaceList()) }},
 		{"命名空间详情", "GET", "/v3/admin/core/namespace", `{"namespace":"dev"}`, nsParams, nil,
-			func(b backend) error { return assertJSON(b.NamespaceGet("dev")) }},
+			func(b Client) error { return assertJSON(b.NamespaceGet("dev")) }},
 		{"命名空间新建", "POST", "/v3/admin/core/namespace", `true`, nil, nsForm,
-			func(b backend) error { return b.NamespaceWrite("create", ns) }},
+			func(b Client) error { return b.NamespaceWrite("create", ns) }},
 		{"命名空间更新", "PUT", "/v3/admin/core/namespace", `true`, nil, nsForm,
-			func(b backend) error { return b.NamespaceWrite("update", ns) }},
+			func(b Client) error { return b.NamespaceWrite("update", ns) }},
 		{"命名空间删除", "DELETE", "/v3/admin/core/namespace", `true`, nsParams, nil,
-			func(b backend) error { return b.NamespaceWrite("delete", ns) }},
+			func(b Client) error { return b.NamespaceWrite("delete", ns) }},
 		{"配置精确列表", "GET", "/v3/admin/cs/config/list", `{"pageItems":[],"totalCount":0}`,
 			url.Values{"namespaceId": {"dev"}, "groupName": {"TEAM"}, "dataId": {"fixture.yaml"}, "search": {"accurate"}, "pageNo": {"2"}, "pageSize": {"25"}}, nil,
-			func(b backend) error { return assertJSON(b.ConfigList(configListInput{cfg, 2, 25})) }},
+			func(b Client) error { return assertJSON(b.ConfigList(ConfigListInput{cfg, 2, 25})) }},
 		{"配置正文", "GET", "/v3/admin/cs/config", `{"content":"\nfeature: true\n"}`, cfgParams, nil,
-			func(b backend) error {
+			func(b Client) error {
 				got, err := b.ConfigGet(cfg)
 				if err != nil {
 					return err
@@ -61,18 +63,18 @@ func TestNacos3BackendRequests(t *testing.T) {
 			}},
 		{"配置发布", "POST", "/v3/admin/cs/config", `true`, nil,
 			url.Values{"namespaceId": {"dev"}, "groupName": {"TEAM"}, "dataId": {"fixture.yaml"}, "content": {yaml}, "type": {"yaml"}},
-			func(b backend) error { return b.ConfigSet(cfg, yaml, "yaml") }},
+			func(b Client) error { return b.ConfigSet(cfg, yaml, "yaml") }},
 		{"配置删除", "DELETE", "/v3/admin/cs/config", `true`, cfgParams, nil,
-			func(b backend) error { return b.ConfigDelete(cfg) }},
+			func(b Client) error { return b.ConfigDelete(cfg) }},
 		{"服务列表", "GET", "/v3/admin/ns/service/list", `{"pageItems":[{"name":"gateway"}]}`,
 			url.Values{"namespaceId": {"dev"}, "groupNameParam": {"TEAM"}, "pageNo": {"1"}, "pageSize": {"10"}}, nil,
-			func(b backend) error { return assertJSON(b.ServiceList(serviceListInput{"dev", "TEAM", 1, 10})) }},
+			func(b Client) error { return assertJSON(b.ServiceList(ServiceListInput{"dev", "TEAM", 1, 10})) }},
 		{"服务详情", "GET", "/v3/admin/ns/service", `{"name":"gateway"}`, svcParams, nil,
-			func(b backend) error { return assertJSON(b.ServiceGet(svc)) }},
+			func(b Client) error { return assertJSON(b.ServiceGet(svc)) }},
 		{"服务新建", "POST", "/v3/admin/ns/service", `"ok"`, nil, svcParams,
-			func(b backend) error { return b.ServiceWrite("create", svc) }},
+			func(b Client) error { return b.ServiceWrite("create", svc) }},
 		{"服务删除", "DELETE", "/v3/admin/ns/service", `"ok"`, svcParams, nil,
-			func(b backend) error { return b.ServiceWrite("delete", svc) }},
+			func(b Client) error { return b.ServiceWrite("delete", svc) }},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			b := testNacos3Backend(t, "fixture-user", func(w http.ResponseWriter, r *http.Request) {
@@ -96,7 +98,7 @@ func TestNacos3BackendRequests(t *testing.T) {
 }
 
 func TestNacos3InstanceList(t *testing.T) {
-	key := serviceKey{"dev", "TEAM", "gateway"}
+	key := ServiceKey{"dev", "TEAM", "gateway"}
 	b := testNacos3Backend(t, "", func(w http.ResponseWriter, r *http.Request) {
 		query := nacos3ServiceParams(key)
 		if r.URL.Path == "/gateway"+nacos3ServicePath {
@@ -136,17 +138,17 @@ func TestNacos3BackendResponseErrors(t *testing.T) {
 		if err := b.Login(); err != nil {
 			t.Fatal(err)
 		}
-		if err := b.NamespaceWrite("delete", namespaceInput{ID: "dev"}); err == nil || !strings.Contains(err.Error(), tc.want) {
+		if err := b.NamespaceWrite("delete", NamespaceInput{ID: "dev"}); err == nil || !strings.Contains(err.Error(), tc.want) {
 			t.Errorf("响应 %s 应产生包含 %q 的错误，得到 %v", tc.body, tc.want, err)
 		}
 	}
 }
 
-func testNacos3Backend(t *testing.T, username string, handler http.HandlerFunc) backend {
+func testNacos3Backend(t *testing.T, username string, handler http.HandlerFunc) Client {
 	t.Helper()
 	server := httptest.NewServer(handler)
 	t.Cleanup(server.Close)
-	b, err := newBackend(profile{
+	b, err := New(profile.Profile{
 		ServerType: "nacos3", URL: server.URL + "/gateway/", Username: username, Password: "fixture+password",
 	})
 	if err != nil {

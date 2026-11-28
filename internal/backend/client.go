@@ -1,4 +1,4 @@
-package main
+package backend
 
 import (
 	"encoding/json"
@@ -9,37 +9,39 @@ import (
 	"net/url"
 	"strings"
 	"time"
+
+	"github.com/YangAoLib/nacosctl/internal/profile"
 )
 
-type namespaceInput struct{ ID, Name, Description string }
-type configKey struct{ Namespace, Group, DataID string }
-type configListInput struct {
-	configKey
+type NamespaceInput struct{ ID, Name, Description string }
+type ConfigKey struct{ Namespace, Group, DataID string }
+type ConfigListInput struct {
+	ConfigKey
 	Page, Size int
 }
-type serviceKey struct{ Namespace, Group, Name string }
-type serviceListInput struct {
+type ServiceKey struct{ Namespace, Group, Name string }
+type ServiceListInput struct {
 	Namespace, Group string
 	Page, Size       int
 }
 
-type backend interface {
+type Client interface {
 	Login() error
 	NamespaceList() (json.RawMessage, error)
 	NamespaceGet(string) (json.RawMessage, error)
-	NamespaceWrite(string, namespaceInput) error
-	ConfigList(configListInput) (json.RawMessage, error)
-	ConfigGet(configKey) (string, error)
-	ConfigSet(configKey, string, string) error
-	ConfigDelete(configKey) error
-	ServiceList(serviceListInput) (json.RawMessage, error)
-	ServiceGet(serviceKey) (json.RawMessage, error)
-	ServiceWrite(string, serviceKey) error
-	InstanceList(serviceKey) (json.RawMessage, error)
+	NamespaceWrite(string, NamespaceInput) error
+	ConfigList(ConfigListInput) (json.RawMessage, error)
+	ConfigGet(ConfigKey) (string, error)
+	ConfigSet(ConfigKey, string, string) error
+	ConfigDelete(ConfigKey) error
+	ServiceList(ServiceListInput) (json.RawMessage, error)
+	ServiceGet(ServiceKey) (json.RawMessage, error)
+	ServiceWrite(string, ServiceKey) error
+	InstanceList(ServiceKey) (json.RawMessage, error)
 }
 
 type apiClient struct {
-	profile profile
+	profile profile.Profile
 	base    *url.URL
 	client  *http.Client
 	token   *string
@@ -52,7 +54,7 @@ type apiError struct {
 
 func (e *apiError) Error() string { return fmt.Sprintf("HTTP %d: %s", e.Status, e.Message) }
 
-func newBackend(p profile) (backend, error) {
+func New(p profile.Profile) (Client, error) {
 	base, err := url.Parse(p.URL)
 	if err != nil || base.Hostname() == "" || (base.Scheme != "http" && base.Scheme != "https") || base.User != nil || base.RawQuery != "" || base.Fragment != "" {
 		return nil, errors.New("连接 URL 必须是 HTTP 或 HTTPS 地址，可包含上下文路径")
