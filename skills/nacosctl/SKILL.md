@@ -9,7 +9,7 @@ description: 使用 nacosctl 管理 r-nacos 和 Alibaba Nacos 3.x 的命名空�
 
 先运行 `nacosctl --version`。未安装时，从 GitHub 用 `go install github.com/YangAoLib/nacosctl@latest` 安装，确保 Go 的可执行文件安装目录在 `PATH` 中。
 
-连接档案默认位于 `~/.nacosctl/config.json`。`default` 指向 `profiles` 中的一个名称。每个档案设置 `serverType`（`rnacos` 或 `nacos3`）、`url`、可选的 `namespace` 和认证所需的 `username`、`password`。默认命名空间为 `public`。URL 无路径时使用 `/nacos`，根路径部署使用以 `/` 结尾的 URL。将含凭据的档案保存在仅当前用户可访问的位置。避免将凭据写入对话、命令或版本库。
+连接档案默认位于 `~/.nacosctl/config.json`。`default` 指向 `profiles` 中的一个名称。每个档案设置 `serverType`（`rnacos` 或 `nacos3`）、`url`、可选的 `namespace`、`group` 和认证所需的 `username`、`password`。默认命名空间为 `public`。URL 无路径时使用 `/nacos`，根路径部署使用以 `/` 结尾的 URL。将含凭据的档案保存在仅当前用户可访问的位置。避免将凭据写入对话、命令或版本库。
 
 每次先核对目标环境和命名空间。显式使用 `--profile` 防止误用默认档案。`--config` 可指定档案文件，`--namespace` 可覆盖档案中的当前命名空间。用只读命令 `nacosctl --profile dev namespace list` 验证连接和权限。
 
@@ -27,7 +27,7 @@ nacosctl --profile dev namespace delete app-dev
 
 ## 配置
 
-按 **命名空间 ID、Group、Data ID** 确定目标。Group 默认 `DEFAULT_GROUP`。列表可用 `--data-id` 按完整 ID 筛选，并用 `--page` 和 `--size` 分页。
+按 **命名空间 ID、Group、Data ID** 确定目标。配置和服务命令的 Group 优先级依次为 `--group`、档案中的 `group`、`DEFAULT_GROUP`。列表可用 `--data-id` 按完整 ID 筛选，并用 `--page` 和 `--size` 分页。
 
 ```sh
 nacosctl --profile dev --namespace app-dev config list --group APP_GROUP --page 1 --size 20

@@ -26,6 +26,7 @@ nacosctl --version
       "serverType": "nacos3",
       "url": "https://nacos.example.com",
       "namespace": "production",
+      "group": "APP_GROUP",
       "username": "nacos-operator"
     }
   }
@@ -72,7 +73,7 @@ nacosctl service instances app --namespace app-dev
 nacosctl service delete app --namespace app-dev
 ```
 
-配置和服务默认使用 `DEFAULT_GROUP`，可通过 `--group` 指定。`config get` 将配置原文写到标准输出，保留原有换行。`config set --file -` 从标准输入读取正文。写入成功输出 `ok`，失败以非零状态退出。服务操作覆盖服务定义和实例查询。
+配置和服务命令优先使用 `--group`（`-g`），其次使用连接档案中的 `group`，档案未配置或为空时使用 `DEFAULT_GROUP`。`config get` 将配置原文写到标准输出，保留原有换行。`config set --file -` 从标准输入读取正文。写入成功输出 `ok`，失败以非零状态退出。服务操作覆盖服务定义和实例查询。
 
 ### 查询输出
 

@@ -11,6 +11,7 @@ type Profile struct {
 	ServerType string `json:"serverType"`
 	URL        string `json:"url"`
 	Namespace  string `json:"namespace"`
+	Group      string `json:"group"`
 	Username   string `json:"username"`
 	Password   string `json:"password"`
 }
@@ -48,6 +49,9 @@ func Load(path, name string) (Profile, error) {
 	}
 	if p.Namespace == "" {
 		p.Namespace = "public"
+	}
+	if p.Group == "" {
+		p.Group = "DEFAULT_GROUP"
 	}
 	return p, nil
 }
