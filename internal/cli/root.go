@@ -1,13 +1,17 @@
 package cli
 
 import (
+	"fmt"
+	"os"
+	"strings"
+
 	"github.com/YangAoLib/nacosctl/internal/backend"
 	"github.com/YangAoLib/nacosctl/internal/profile"
 
 	"github.com/spf13/cobra"
 )
 
-type cliOptions struct{ path, profile, namespace string }
+type cliOptions struct{ path, profile, namespace, group string }
 
 type action func(*cobra.Command, backend.Client, profile.Profile, []string) error
 
@@ -30,8 +34,11 @@ func (opts *cliOptions) command(use, summary string, count int, run action) *cob
 		if cmd.Flags().Changed("namespace") {
 			p.Namespace = opts.namespace
 		}
-		if flag := cmd.Flags().Lookup("group"); flag != nil && flag.Changed {
-			p.Group = flag.Value.String()
+		if cmd.Flags().Changed("group") {
+			p.Group = opts.group
+		}
+		if err := completeProfile(&p); err != nil {
+			return err
 		}
 		client, err := backend.New(p)
 		if err != nil {
@@ -42,4 +49,28 @@ func (opts *cliOptions) command(use, summary string, count int, run action) *cob
 		}
 		return run(cmd, client, p, args)
 	}}
+}
+
+func completeProfile(p *profile.Profile) error {
+	if strings.TrimSpace(p.Username) == "" {
+		p.Username = os.Getenv("NACOSCTL_USERNAME")
+	}
+	if strings.TrimSpace(p.Password) == "" {
+		p.Password = os.Getenv("NACOSCTL_PASSWORD")
+	}
+	var missing []string
+	for _, field := range []struct{ value, hint string }{
+		{p.Namespace, "namespace（档案或 --namespace）"},
+		{p.Group, "group（档案或 --group）"},
+		{p.Username, "username（档案或 NACOSCTL_USERNAME）"},
+		{p.Password, "password（档案或 NACOSCTL_PASSWORD）"},
+	} {
+		if strings.TrimSpace(field.value) == "" {
+			missing = append(missing, field.hint)
+		}
+	}
+	if len(missing) > 0 {
+		return fmt.Errorf("执行前请补齐连接字段 %s", strings.Join(missing, "、"))
+	}
+	return nil
 }

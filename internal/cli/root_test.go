@@ -13,6 +13,10 @@ import (
 func TestCLIConfigReadWrite(t *testing.T) {
 	const data = "enabled: true\n\n"
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path == "/context/v1/auth/users/login" {
+			fmt.Fprint(w, `{"accessToken":"token"}`)
+			return
+		}
 		if r.URL.Path != "/context/v1/cs/configs" {
 			t.Errorf("请求路径错误: %s", r.URL.Path)
 			w.WriteHeader(http.StatusNotFound)
@@ -35,7 +39,7 @@ func TestCLIConfigReadWrite(t *testing.T) {
 	}))
 	defer server.Close()
 	path := filepath.Join(t.TempDir(), "profiles.json")
-	writeTestFile(t, path, fmt.Sprintf(`{"default":"local","profiles":{"local":{"serverType":"rnacos","url":%q}}}`, server.URL+"/context"))
+	writeTestFile(t, path, fmt.Sprintf(`{"default":"local","profiles":{"local":{"serverType":"rnacos","url":%q,"username":"operator","password":"fixture"}}}`, server.URL+"/context"))
 	dataPath := filepath.Join(t.TempDir(), "app.yaml")
 	writeTestFile(t, dataPath, data)
 	for _, tt := range []struct {

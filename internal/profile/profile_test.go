@@ -16,9 +16,11 @@ func TestLoadProfile(t *testing.T) {
 		t.Fatal(err)
 	}
 	path := filepath.Join(configDir, "config.json")
-	writeTestFile(t, path, `{"default":"local","profiles":{"local":{"serverType":"rnacos","url":"http://localhost"},"test":{"serverType":"nacos3","namespace":"dev"}}}`)
+	writeTestFile(t, path, `{"default":"local","profiles":{"local":{"serverType":"rnacos","url":"http://localhost"},"test":{"serverType":"nacos3","url":"http://localhost","namespace":"dev"},"no-url":{"serverType":"rnacos"},"no-type":{"url":"http://localhost"}}}`)
 	for _, tt := range []struct{ path, name, kind, ns, wantError string }{
-		{"", "", "rnacos", "public", ""},
+		{"", "", "rnacos", "", ""},
+		{path, "no-url", "", "", "serverType 和 url"},
+		{path, "no-type", "", "", "serverType 和 url"},
 		{path, "test", "nacos3", "dev", ""},
 		{path, "missing", "", "", "不存在"},
 		{path + ".missing", "", "", "", "读取连接配置"},
@@ -30,7 +32,7 @@ func TestLoadProfile(t *testing.T) {
 			}
 			continue
 		}
-		if err != nil || p.ServerType != tt.kind || p.Namespace != tt.ns {
+		if err != nil || p.ServerType != tt.kind || p.Namespace != tt.ns || p.Group != "" || p.Username != "" || p.Password != "" {
 			t.Fatalf("档案解析错误: %#v, %v", p, err)
 		}
 	}

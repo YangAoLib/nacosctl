@@ -10,7 +10,7 @@ import (
 func serviceCommands(opts *cliOptions) *cobra.Command {
 	var page, size int
 	group := &cobra.Command{Use: "service", Short: "管理服务和查询实例"}
-	group.PersistentFlags().StringP("group", "g", "", "服务组，默认使用档案中的 group 或 DEFAULT_GROUP")
+	group.PersistentFlags().StringVarP(&opts.group, "group", "g", "", "配置或服务组，覆盖连接档案中的 group")
 	list := opts.command("list", "列出服务", 0, func(cmd *cobra.Command, client backend.Client, p profile.Profile, _ []string) error {
 		query := backend.ServiceListInput{Namespace: p.Namespace, Group: p.Group, Page: page, Size: size}
 		data, err := client.ServiceList(query)

@@ -5,7 +5,7 @@
 ## 安装和初始化
 
 ```sh
-go install github.com/YangAoLib/nacosctl@latest
+go install github.com/YangAoLib/nacosctl@main
 nacosctl --version
 ```
 
@@ -19,8 +19,9 @@ nacosctl --version
   "profiles": {
     "dev": {
       "serverType": "rnacos",
-      "url": "http://127.0.0.1:8848",
-      "namespace": "public"
+      +
+      "namespace": "public",
+      "group": "DEFAULT_GROUP"
     },
     "prod": {
       "serverType": "nacos3",
@@ -33,7 +34,7 @@ nacosctl --version
 }
 ```
 
-将地址、账号和命名空间替换为目标环境的值。启用账号认证时，在本机档案中配置 `username` 和 `password`，并将文件访问权限限制为当前用户。两项都可省略以连接未启用认证的测试服务。URL 不含路径时默认使用 `/nacos`，以 `/` 结尾的根地址表示直接从根路径访问。`--profile` 可单次指定命名档案，`--namespace` 可覆盖档案的默认命名空间。
+档案至少填写 `serverType` 和 `url`。执行远程命令前必须补齐 `namespace`、`group`、`username`、`password`。`--namespace` 和 `--group` 覆盖档案值，凭据留空时从 `NACOSCTL_USERNAME` 和 `NACOSCTL_PASSWORD` 补齐。含密码的档案应限制为当前用户可读。URL 不含路径时默认使用 `/nacos`，以 `/` 结尾的根地址表示直接从根路径访问。`--profile` 可单次指定命名档案，`--namespace` 可覆盖档案的默认命名空间。
 
 ## 安装 Agent Skill
 
@@ -73,7 +74,7 @@ nacosctl service instances app --namespace app-dev
 nacosctl service delete app --namespace app-dev
 ```
 
-配置和服务命令优先使用 `--group`（`-g`），其次使用连接档案中的 `group`，档案未配置或为空时使用 `DEFAULT_GROUP`。`config get` 将配置原文写到标准输出，保留原有换行。`config set --file -` 从标准输入读取正文。写入成功输出 `ok`，失败以非零状态退出。服务操作覆盖服务定义和实例查询。
+Group 优先使用 `--group`（`-g`），其次使用连接档案中的 `group`。使用公共命名空间或默认组时，分别显式填写 `public` 或 `DEFAULT_GROUP`。`config get` 将配置原文写到标准输出，保留原有换行。`config set --file -` 从标准输入读取正文。写入成功输出 `ok`，失败以非零状态退出。服务操作覆盖服务定义和实例查询。
 
 ### 查询输出
 
@@ -116,7 +117,7 @@ go test ./... -cover
 go vet ./...
 ```
 
-真实服务端测试使用单独的测试实例和连接配置。指定 `NACOSCTL_LIVE_CONFIG` 后，测试用两个名为 `rnacos`、`nacos3` 的档案各执行一次完整命令流程。`NACOSCTL_LIVE_PROFILES` 可指定要运行的档案名，多个名称用空格分隔。测试会在随机命名空间中验证配置发布与回读、服务创建与查询，并执行删除。
+真实服务端测试使用单独的测试实例和连接配置。指定 `NACOSCTL_LIVE_CONFIG` 并补齐档案的 Group 和凭据后，测试用两个名为 `rnacos`、`nacos3` 的档案各执行一次完整命令流程。`NACOSCTL_LIVE_PROFILES` 可指定要运行的档案名，多个名称用空格分隔。测试会在随机命名空间中验证配置发布与回读、服务创建与查询，并执行删除。
 
 ```sh
 NACOSCTL_LIVE_CONFIG=/path/to/test-profiles.json go test ./tests/integration -run TestLiveBackends -v

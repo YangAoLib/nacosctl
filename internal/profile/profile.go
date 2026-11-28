@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"strings"
 )
 
 type Profile struct {
@@ -47,11 +48,8 @@ func Load(path, name string) (Profile, error) {
 	if !ok {
 		return Profile{}, fmt.Errorf("连接档案 %q 不存在", name)
 	}
-	if p.Namespace == "" {
-		p.Namespace = "public"
-	}
-	if p.Group == "" {
-		p.Group = "DEFAULT_GROUP"
+	if strings.TrimSpace(p.ServerType) == "" || strings.TrimSpace(p.URL) == "" {
+		return Profile{}, fmt.Errorf("连接档案 %q 必须填写 serverType 和 url", name)
 	}
 	return p, nil
 }
