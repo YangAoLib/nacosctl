@@ -34,6 +34,23 @@ nacosctl --version
 
 将地址、账号和命名空间替换为目标环境的值。启用账号认证时，在本机档案中配置 `username` 和 `password`，并将文件访问权限限制为当前用户。两项都可省略以连接未启用认证的测试服务。URL 不含路径时默认使用 `/nacos`，以 `/` 结尾的根地址表示直接从根路径访问。`--profile` 可单次指定命名档案，`--namespace` 可覆盖档案的默认命名空间。
 
+## 安装 Agent Skill
+
+可用 [Skills CLI](https://github.com/vercel-labs/skills) 安装仓库内的 `nacosctl` Skill。默认安装到当前项目，添加 `--global` 可以安装到个人范围。
+
+```sh
+npx skills add YangAoLib/nacosctl --skill nacosctl
+```
+
+已有 `nacosctl` 二进制时，也可以用内置命令离线安装同一份 Skill。
+
+```sh
+nacosctl skill install
+nacosctl skill install --global
+```
+
+内置命令将 Skill 写入当前项目或用户主目录下的 `.agents/skills/nacosctl/`。重复安装相同内容会成功，已有不同内容时会保留现有文件并报错。Skill 涵盖连接档案、命名空间、配置备份与发布、服务及实例查询。[查看 Skill](skills/nacosctl/SKILL.md)
+
 ## 常用操作
 
 ```sh

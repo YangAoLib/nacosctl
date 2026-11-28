@@ -28,7 +28,7 @@ func newCLI() *cobra.Command {
 	root.PersistentFlags().StringVar(&opts.path, "config", "", "连接档案路径")
 	root.PersistentFlags().StringVar(&opts.profile, "profile", "", "连接档案名称")
 	root.PersistentFlags().StringVarP(&opts.namespace, "namespace", "n", "", "当前命名空间 ID")
-	root.AddCommand(namespaceCommands(opts), configCommands(opts), serviceCommands(opts))
+	root.AddCommand(namespaceCommands(opts), configCommands(opts), serviceCommands(opts), skillCommands())
 	return root
 }
 
