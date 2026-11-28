@@ -30,6 +30,9 @@ func (opts *cliOptions) command(use, summary string, count int, run action) *cob
 		if cmd.Flags().Changed("namespace") {
 			p.Namespace = opts.namespace
 		}
+		if flag := cmd.Flags().Lookup("group"); flag != nil && flag.Changed {
+			p.Group = flag.Value.String()
+		}
 		client, err := backend.New(p)
 		if err != nil {
 			return err
