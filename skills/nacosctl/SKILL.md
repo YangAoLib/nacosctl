@@ -7,7 +7,10 @@ description: 使用 nacosctl 管理 r-nacos 和 Alibaba Nacos 3.x 的命名空�
 
 ## 安装和连接
 
-先运行 `nacosctl --version`。未安装时，从 GitHub 用 `go install github.com/YangAoLib/nacosctl@latest` 安装，确保 Go 的可执行文件安装目录在 `PATH` 中。
+1. 先运行 `nacosctl --version`。已有可用版本时直接使用。
+2. 未安装时，优先从 [GitHub Releases](https://github.com/YangAoLib/nacosctl/releases) 下载匹配当前操作系统和 CPU 架构的预编译包。若发行版提供校验文件，先校验下载包。解压后将可执行文件所在目录加入 `PATH`。
+3. 如果没有公开发行版或找不到匹配的预编译包，使用 Go 1.23 或更新版本执行 `go install github.com/YangAoLib/nacosctl@latest`，并确保 Go 的可执行文件安装目录在 `PATH` 中。
+4. 安装后运行 `nacosctl --version` 确认命令可用。
 
 连接档案默认位于 `~/.nacosctl/config.json`。`default` 指向 `profiles` 中的一个名称。每个档案设置 `serverType`（`rnacos` 或 `nacos3`）、`url`、可选的 `namespace`、`group` 和认证所需的 `username`、`password`。默认命名空间为 `public`。URL 无路径时使用 `/nacos`，根路径部署使用以 `/` 结尾的 URL。将含凭据的档案保存在仅当前用户可访问的位置。避免将凭据写入对话、命令或版本库。
 
